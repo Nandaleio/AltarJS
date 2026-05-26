@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AltarJS</title>
+
+    <!-- Use local files -->
+    <link rel="stylesheet" href="styles/shadcn-classless.min.css">
+    <link rel="stylesheet" href="styles/style.css">
+
+    <script src="scripts/libs/translator.min.js"></script>
+    <script src="scripts/libs/lucide.min.js"></script>
+    <script defer src="scripts/libs/alpine.min.js"></script>
+
+    <script defer src="scripts/script.js"></script>
+    <script defer src="scripts/altar.js"></script>
+</head>
+<body>
+
+  <div class="demo-sidenav-content">
+    <div class="top-info">
+      <h1>AltarJS</h1>
+      <a href="#" style="display: flex; align-items: center;" onclick="toggleSideBar()">
+        <i data-lucide="panel-left-close"></i>
+      </a>
+    </div>
+
+    <altar-element id="altar"
+      src="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_1MB.mp4">
+      <div slot="pin" style="
+        width: 16px;
+        height: 16px;
+        background: #3b82f6;
+        border: 2px solid white;
+        border-radius: 50%;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        cursor: pointer;
+      "></div>
+    </altar-element>
+
+    <small style="opacity: 0.6;">
+      Drag to pan · Wheel to zoom · Shift/right-drag to rotate · Space to play/pause · Click a pin or sidebar entry to focus
+    </small>
+  </div>
+
+
+  <aside role="navigation" id="demo-sidebar" class="demo-sidebar-open">
+    <header>
+      <div class="demo-sidebar-header">
+        <i data-lucide="menu"></i>
+        <span>
+          <h6 style="margin-bottom: 0;">Altar Demo</h6>
+          <small>Big Buck Bunny</small>
+        </span>
+      </div>
+    </header>
+
+    <main>
+      <small>Comments</small>
+      <div class="demo-sidenav-links" id="comment-list"></div>
+
+      <small>Controls</small>
+      <div class="demo-sidenav-links">
+        <a href="#" id="reset-view">Reset view</a>
+        <a href="#" id="play-pause">Play / Pause</a>
+        <label style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; cursor:pointer;">
+          <span>Show comments</span>
+          <input type="checkbox" role="switch" id="toggle-comments" checked>
+        </label>
+      </div>
+    </main>
+  </aside>
+
+
+  <style>
+    #comment-list a.active {
+      font-weight: 600;
+      color: var(--primary, #3b82f6);
+    }
+  </style>
+
+
+  <script>
+    function toggleSideBar() {
+      const sidebar = document.getElementById('demo-sidebar');
+      sidebar.classList.toggle('demo-sidebar-open');
+      sidebar.classList.toggle('demo-sidebar-close');
+    }
+
+    const altar = document.getElementById('altar');
+
+    const comments = [
+      { id: 'overview', x: 0.5,  y: 0.5,  text: 'Overview (2D pin)' },
+      { id: 'sky',      x: 0.5,  y: 0.2,  t: 2, duration: 2, text: 'Looking up' },
+      { id: 'left',     x: 0.3,  y: 0.6,  t: 4, duration: 2, text: 'Bottom-left detail' },
+      { id: 'middle',   x: 0.55, y: 0.5,  t: 6, duration: 2, text: 'Center scene' },
+      { id: 'right',    x: 0.75, y: 0.4,  t: 8, duration: 2, text: 'Top-right action' },
+    ];
+
+    altar.setAttribute('comments', JSON.stringify(comments));
+
+    function focusComment(c) {
+      altar.setAttribute('view', JSON.stringify({
+        x: c.x ?? 0.5,
+        y: c.y ?? 0.5,
+        t: c.t,
+      }));
+      document.querySelectorAll('#comment-list a[data-id]').forEach(a => {
+        a.classList.toggle('active', a.dataset.id === c.id);
+      });
+    }
+
+    const list = document.getElementById('comment-list');
+    comments.forEach(c => {
+      const a = document.createElement('a');
+      a.href = '#';
+      a.dataset.id = c.id;
+      a.textContent = (c.t != null ? c.t.toFixed(1) + 's · ' : '0.0s · ') + c.text;
+      a.onclick = e => { e.preventDefault(); focusComment(c); };
+      list.appendChild(a);
+    });
+
+    altar.addEventListener('pin-click', e => focusComment(e.detail));
+
+    document.getElementById('reset-view').onclick = e => {
+      e.preventDefault();
+      altar.setAttribute('view', JSON.stringify({ x: 0.5, y: 0.5, scale: 1 }));
+      document.querySelectorAll('#comment-list a[data-id]').forEach(a => a.classList.remove('active'));
+    };
+
+    document.getElementById('play-pause').onclick = e => {
+      e.preventDefault();
+      altar.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+    };
+
+    document.getElementById('toggle-comments').addEventListener('change', e => {
+      if (e.target.checked) altar.removeAttribute('hide-comments');
+      else altar.setAttribute('hide-comments', '');
+    });
+  </script>
+</body>
+</html>
